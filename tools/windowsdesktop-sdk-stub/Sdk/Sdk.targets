@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)..\targets\Microsoft.NET.Sdk.WindowsDesktop.targets" />
+</Project>

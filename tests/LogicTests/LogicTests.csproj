@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the app's non-UI code (subtitles, FFmpeg, AI engine, export) on any OS: dotnet run -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\app\src\Core.cs" />
+    <Compile Include="..\..\app\src\Subtitles.cs" />
+    <Compile Include="..\..\app\src\Media.cs" />
+    <Compile Include="..\..\app\src\Workflows.cs" />
+    <Compile Include="..\..\app\src\Languages.cs" />
+    <Compile Include="..\..\app\src\Storage.cs" />
+    <Compile Include="..\..\app\src\VoiceFx.cs" />
+    <EmbeddedResource Include="..\..\engine\ve_engine.py" LogicalName="ve_engine.py" />
+    <EmbeddedResource Include="..\..\engine\ve_voice.py" LogicalName="ve_voice.py" />
+    <EmbeddedResource Include="..\..\engine\voices\*.flac" LogicalName="voices.%(Filename).flac" />
+  </ItemGroup>
+</Project>

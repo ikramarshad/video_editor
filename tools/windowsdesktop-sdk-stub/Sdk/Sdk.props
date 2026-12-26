@@ -1,0 +1,3 @@
+<Project>
+  <!-- Stub used only to build the Windows app on Linux. Real Windows SDKs do not need it. -->
+</Project>

@@ -1,0 +1,12 @@
+<Project>
+  <ItemGroup Condition="'$(UseWindowsForms)' == 'true'">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" IsImplicitlyDefined="true" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseWPF)' == 'true'">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" IsImplicitlyDefined="true" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseWindowsForms)' == 'true' and '$(ImplicitUsings)' == 'enable'">
+    <Using Include="System.Windows.Forms" />
+    <Using Include="System.Drawing" />
+  </ItemGroup>
+</Project>

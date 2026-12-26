@@ -1,0 +1,15 @@
+# Engine packages (PyTorch is installed first, separately, from the right index).
+# Lock: uv pip compile requirements.in --python-version 3.11 --python-platform x86_64-pc-windows-msvc --generate-hashes -o requirements-lock.txt
+torch==2.4.1
+faster-whisper==1.1.1
+ctranslate2==4.5.0
+demucs==4.1.0
+soundfile==0.12.1
+numpy==1.26.4
+onnxruntime==1.20.1
+av==13.1.0
+transformers==4.46.3
+sentencepiece==0.2.0
+huggingface-hub==0.26.5
+# ctranslate2 4.5 imports pkg_resources on Windows; setuptools 81+ no longer has it
+setuptools<81

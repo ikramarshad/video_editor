@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg:#0f1117; --panel:#171a23; --line:#2a2f3d; --text:#e6e8ef; --muted:#8a91a5; --accent:#8b5cf6; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; overflow:hidden; user-select:none; }
+  #wrap { position:absolute; inset:0 0 64px 0; display:flex; align-items:center; justify-content:center; }
+  #stage { position:relative; background:#000; box-shadow:0 0 0 1px var(--line); }
+  video { display:block; width:100%; height:100%; }
+  #caption { position:absolute; left:6%; right:6%; text-align:center; pointer-events:none; white-space:pre-line; line-height:1.18; }
+  #caption span.w { transition:color .05s; }
+  #empty { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--muted); font-size:15px; }
+  #empty .big { font-size:22px; color:var(--text); font-weight:600; }
+  #empty .box { border:2px dashed #3b4256; border-radius:16px; padding:40px 56px; text-align:center; }
+  #drop { position:absolute; inset:8px; border:3px dashed var(--accent); border-radius:14px; background:rgba(139,92,246,.12); display:none; align-items:center; justify-content:center; font-size:22px; }
+  #bar { position:absolute; left:0; right:0; bottom:0; height:64px; background:var(--panel); border-top:1px solid var(--line); display:flex; flex-direction:column; }
+  #seek { position:relative; height:18px; margin:6px 12px 0; cursor:pointer; }
+  #track { position:absolute; left:0; right:0; top:7px; height:4px; background:#2c3242; border-radius:2px; }
+  #fill { position:absolute; left:0; top:7px; height:4px; background:var(--accent); border-radius:2px; }
+  #knob { position:absolute; top:3px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#fff; }
+  .mark { position:absolute; top:4px; height:10px; background:rgba(253,224,71,.35); border-radius:2px; }
+  .mark.sel { background:rgba(253,224,71,.9); }
+  #row { display:flex; align-items:center; gap:10px; padding:0 12px; height:38px; font-size:13px; }
+  button { background:none; border:0; color:var(--text); font-size:15px; cursor:pointer; padding:4px 8px; border-radius:6px; }
+  button:hover { background:#252a37; }
+  #time { font-variant-numeric:tabular-nums; color:var(--muted); min-width:110px; }
+  select, input[type=range] { accent-color:var(--accent); }
+  select { background:#1f2330; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:2px 4px; }
+  #mixTag { color:#fde047; font-size:12px; display:none; }
+  .sp { flex:1; }
+  #busy { position:absolute; inset:0 0 64px 0; display:none; align-items:center; justify-content:center; background:rgba(10,12,18,.72); backdrop-filter:blur(3px); z-index:5; }
+  #busy .card { background:#171a23; border:1px solid var(--line); border-radius:16px; padding:26px 30px; width:min(420px,80%); text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  #busy .ring { width:84px; height:84px; margin:0 auto 14px; position:relative; }
+  #busy svg { transform:rotate(-90deg); }
+  #busy .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+  #busy .spin { animation:spin 1.1s linear infinite; transform-origin:50% 50%; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #busy .title { font-weight:600; font-size:15px; margin-bottom:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #busy .msg { color:var(--muted); font-size:13px; min-height:34px; }
+  #busy .bar { height:6px; background:#2c3242; border-radius:3px; margin:12px 0 4px; overflow:hidden; }
+  #busy .bar div { height:100%; width:0; background:linear-gradient(90deg,#8b5cf6,#c084fc); transition:width .3s; }
+  #busy .meta { color:var(--muted); font-size:12px; display:flex; justify-content:space-between; }
+  #busy button { margin-top:14px; border:1px solid var(--line); padding:6px 16px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage" style="display:none">
+    <video id="v" preload="auto" playsinline></video>
+    <div id="caption" dir="auto"></div>
+  </div>
+  <div id="empty"><div class="box"><div class="big">Drop a video here</div><div>or use File &gt; Open (Ctrl+O)</div><div style="margin-top:8px;font-size:13px">MP4, MOV, MKV, AVI, WEBM, MP3, WAV ...</div></div></div>
+</div>
+<div id="drop">Drop to open</div>
+<div id="busy"><div class="card">
+  <div class="ring"><svg width="84" height="84"><circle cx="42" cy="42" r="36" stroke="#2c3242" stroke-width="7" fill="none"/>
+    <circle id="arc" cx="42" cy="42" r="36" stroke="#8b5cf6" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226"/></svg>
+    <div class="pct" id="bpct">0%</div></div>
+  <div class="title" id="btitle"></div>
+  <div class="msg" id="bmsg"></div>
+  <div class="bar"><div id="bbar"></div></div>
+  <div class="meta"><span id="belapsed"></span><span id="bqueue"></span></div>
+  <button id="bhide" title="Keep working in the background; progress stays in the status bar">Hide</button>
+  <button id="bcancel">Cancel</button>
+</div></div>
+<div id="bar">
+  <div id="seek"><div id="track"></div><div id="marks"></div><div id="fill"></div><div id="knob"></div></div>
+  <div id="row">
+    <button id="play" title="Play / pause (Space)">&#9654;</button>
+    <button id="back" title="Back 5 s (Left)">&#8630;</button>
+    <button id="fwd" title="Forward 5 s (Right)">&#8631;</button>
+    <span id="time">0:00 / 0:00</span>
+    <span id="mixTag">Music preview on</span>
+    <span class="sp"></span>
+    <span>Speed</span>
+    <select id="rate"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
+    <button id="mute" title="Mute">&#128266;</button>
+    <input id="vol" type="range" min="0" max="1" step="0.05" value="1" style="width:90px">
+  </div>
+</div>
+<audio id="voice" preload="auto"></audio>
+<audio id="music" preload="auto"></audio>
+<script>
+const $ = id => document.getElementById(id);
+const v = $('v'), voice = $('voice'), music = $('music');
+let cues = [], style = null, selected = -1, mix = { on:false, voice:1, music:0.25 }, vw = 16, vh = 9;
+const post = m => window.chrome && chrome.webview && chrome.webview.postMessage(m);
+
+function fmt(t) { t = Math.max(0, t || 0); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = Math.floor(t%60);
+  return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); }
+
+function layout() {
+  const W = $('wrap').clientWidth - 16, H = $('wrap').clientHeight - 16;
+  const r = vw / vh; let w = W, h = W / r; if (h > H) { h = H; w = H * r; }
+  $('stage').style.width = Math.max(10, w) + 'px'; $('stage').style.height = Math.max(10, h) + 'px';
+  applyStyle();
+}
+window.addEventListener('resize', layout);
+
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+
+function applyStyle() {
+  const c = $('caption'); if (!style) return;
+  const H = $('stage').clientHeight;
+  const size = H * style.sizePercent / 100, ol = H * style.outlinePercent / 100, sh = H * style.shadowPercent / 100;
+  c.style.fontFamily = `"${style.font}", Arial, sans-serif`;
+  c.style.fontSize = size + 'px';
+  c.style.fontWeight = style.bold ? '700' : '400';
+  c.style.color = style.textColor;
+  c.style.textTransform = style.uppercase ? 'uppercase' : 'none';
+  c.style.top = c.style.bottom = ''; c.style.transform = '';
+  const m = H * style.marginPercent / 100;
+  if (style.position === 'top') c.style.top = m + 'px';
+  else if (style.position === 'middle') { c.style.top = '50%'; c.style.transform = 'translateY(-50%)'; }
+  else c.style.bottom = m + 'px';
+  if (style.box) {
+    c.style.webkitTextStroke = '0'; c.style.textShadow = 'none';
+    c.dataset.box = hexA(style.boxColor, style.boxOpacity / 100);
+  } else {
+    c.dataset.box = '';
+    c.style.webkitTextStroke = '';
+    const parts = []; const o = Math.max(0.5, ol);
+    for (let a = 0; a < 16; a++) { const x = Math.cos(a*Math.PI/8)*o, y = Math.sin(a*Math.PI/8)*o; parts.push(`${x.toFixed(1)}px ${y.toFixed(1)}px 0 ${style.outlineColor}`); }
+    if (sh > 0) parts.push(`${sh}px ${sh}px ${sh}px rgba(0,0,0,.6)`);
+    c.style.textShadow = parts.join(',');
+  }
+  lastKey = null; render();
+}
+
+function esc(s) { return s.replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch])); }
+
+let lastKey = null;
+function render() {
+  const t = v.currentTime, c = $('caption');
+  let idx = -1;
+  for (let i = 0; i < cues.length; i++) if (t >= cues[i].start && t < cues[i].end) { idx = i; break; }
+  if (idx < 0) { if (lastKey !== -1) { c.innerHTML = ''; lastKey = -1; } return; }
+  const cue = cues[idx];
+  const box = c.dataset.box;
+  let html;
+  if (style && style.wordHighlight && cue.words && cue.words.length && cue.wordsOk) {
+    html = cue.words.map(w => `<span class="w" style="color:${t >= w.start ? style.highlightColor : style.textColor}">${esc(w.text)}</span>`).join('');
+  } else html = esc(cue.text);
+  if (box) html = html.split('\n').map(l => `<span style="background:${box};padding:.08em .35em;border-radius:.15em;box-decoration-break:clone;-webkit-box-decoration-break:clone">${l}</span>`).join('\n');
+  const key = idx + '|' + html;
+  if (key !== lastKey) { c.innerHTML = html; lastKey = key; }
+}
+
+function drawMarks() {
+  const d = v.duration || 1, box = $('marks'); box.innerHTML = '';
+  cues.forEach((c, i) => {
+    const el = document.createElement('div'); el.className = 'mark' + (i === selected ? ' sel' : '');
+    el.style.left = (100 * c.start / d) + '%'; el.style.width = Math.max(0.15, 100 * (c.end - c.start) / d) + '%';
+    box.appendChild(el);
+  });
+}
+
+function syncAudio(force) {
+  if (!mix.on) return;
+  for (const a of [voice, music]) {
+    if (!a.src) continue;
+    if (force || Math.abs(a.currentTime - v.currentTime) > 0.12) a.currentTime = v.currentTime;
+    a.playbackRate = v.playbackRate;
+    if (v.paused && !a.paused) a.pause();
+    if (!v.paused && a.paused) a.play().catch(()=>{});
+  }
+}
+
+let actx = null, gVoice = null, gMusic = null;
+function ensureAudioGraph() {
+  // Web Audio gain can go above 100% (the element volume cannot), so the preview matches the export
+  if (actx) return true;
+  try {
+    actx = new AudioContext();
+    gVoice = actx.createGain(); gMusic = actx.createGain();
+    actx.createMediaElementSource(voice).connect(gVoice).connect(actx.destination);
+    actx.createMediaElementSource(music).connect(gMusic).connect(actx.destination);
+    return true;
+  } catch (e) { actx = null; return false; }
+}
+
+function setMix(m) {
+  mix = Object.assign(mix, m);
+  $('mixTag').style.display = mix.on ? 'inline' : 'none';
+  if (m.voiceSrc !== undefined && voice.src !== m.voiceSrc) voice.src = m.voiceSrc || '';
+  if (m.musicSrc !== undefined && music.src !== m.musicSrc) music.src = m.musicSrc || '';
+  const vol = +$('vol').value, muted = v.dataset.muted === '1';
+  if (mix.on && ensureAudioGraph()) {
+    voice.volume = music.volume = 1;
+    gVoice.gain.value = muted ? 0 : mix.voice * vol;
+    gMusic.gain.value = muted ? 0 : mix.music * vol;
+    voice.muted = music.muted = false;
+    if (actx.state === 'suspended') actx.resume();
+  } else {
+    voice.volume = Math.min(1, mix.voice * vol); music.volume = Math.min(1, mix.music * vol);
+    voice.muted = music.muted = muted || !mix.on;
+  }
+  v.muted = muted || mix.on;
+  if (!mix.on) { voice.pause(); music.pause(); } else syncAudio(true);
+}
+
+// voice effect preview: a short rendered piece plays over the muted video
+let pv = null;
+function stopPreview() {
+  if (!pv) return;
+  const a = pv; pv = null;
+  a.pause(); a.removeAttribute('src');
+  v.pause();
+  $('mixTag').textContent = 'new mix';
+  setMix({});
+}
+function previewAudio(m) {
+  stopPreview();
+  pv = new Audio(m.src);
+  pv.volume = Math.min(1, +$('vol').value);
+  voice.pause(); music.pause();
+  voice.muted = music.muted = true; v.muted = true;
+  $('mixTag').textContent = 'voice preview'; $('mixTag').style.display = 'inline';
+  v.currentTime = m.t;
+  pv.onended = stopPreview;
+  pv.play().then(() => v.play()).catch(() => stopPreview());
+}
+v.addEventListener('pause', () => { if (pv) stopPreview(); });
+
+let lastPost = 0;
+function tick() {
+  const d = v.duration || 0, t = v.currentTime || 0;
+  const p = d ? t / d : 0;
+  $('fill').style.width = (100 * p) + '%'; $('knob').style.left = (100 * p) + '%';
+  $('time').textContent = fmt(t) + ' / ' + fmt(d);
+  render(); syncAudio(false);
+  const now = performance.now(); if (now - lastPost > 200) { lastPost = now; post({ type:'time', t }); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+v.addEventListener('loadedmetadata', () => { vw = v.videoWidth || 16; vh = v.videoHeight || 9; if (!v.videoWidth) { vw = 16; vh = 9; } layout(); drawMarks(); post({ type:'loaded', duration:v.duration }); });
+v.addEventListener('error', () => post({ type:'error', code: v.error ? v.error.code : 0, msg: v.error ? v.error.message : '' }));
+v.addEventListener('play', () => { $('play').innerHTML = '&#10074;&#10074;'; if (actx && actx.state === 'suspended') actx.resume(); syncAudio(true); });
+v.addEventListener('pause', () => { $('play').innerHTML = '&#9654;'; syncAudio(true); });
+v.addEventListener('seeked', () => syncAudio(true));
+v.addEventListener('ratechange', () => syncAudio(true));
+
+$('play').onclick = () => v.paused ? v.play() : v.pause();
+$('back').onclick = () => v.currentTime = Math.max(0, v.currentTime - 5);
+$('fwd').onclick = () => v.currentTime = Math.min(v.duration || 0, v.currentTime + 5);
+$('rate').onchange = e => v.playbackRate = +e.target.value;
+$('vol').oninput = () => { v.volume = +$('vol').value; setMix({}); };
+$('mute').onclick = () => { v.dataset.muted = v.dataset.muted === '1' ? '0' : '1'; $('mute').innerHTML = v.dataset.muted === '1' ? '&#128263;' : '&#128266;'; setMix({}); };
+v.onclick = () => v.paused ? v.play() : v.pause();
+
+function seekFromEvent(e) { const r = $('seek').getBoundingClientRect(); const p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); v.currentTime = p * (v.duration || 0); }
+let dragging = false;
+$('seek').addEventListener('mousedown', e => { dragging = true; seekFromEvent(e); });
+window.addEventListener('mousemove', e => { if (dragging) seekFromEvent(e); });
+window.addEventListener('mouseup', () => dragging = false);
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+  else if (e.code === 'ArrowLeft') v.currentTime = Math.max(0, v.currentTime - (e.shiftKey ? 1 : 5));
+  else if (e.code === 'ArrowRight') v.currentTime = v.currentTime + (e.shiftKey ? 1 : 5);
+  else post({ type:'key', key:e.key, ctrl:e.ctrlKey, shift:e.shiftKey });
+});
+
+// drag and drop: the file objects go to the app, which reads their real paths
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('drop').style.display = 'flex'; });
+window.addEventListener('dragleave', e => { dragDepth--; if (dragDepth <= 0) { dragDepth = 0; $('drop').style.display = 'none'; } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; $('drop').style.display = 'none';
+  if (e.dataTransfer.files.length && chrome.webview.postMessageWithAdditionalObjects)
+    chrome.webview.postMessageWithAdditionalObjects({ type:'drop' }, e.dataTransfer.files);
+});
+
+function setCues(list) {
+  cues = (list || []).map(c => ({ start:c.start, end:c.end, text:c.text, words:(c.words||[]).map(w => ({ start:w.start, end:w.end, text:w.text })), wordsOk:c.wordsOk }));
+  lastKey = null; drawMarks(); render();
+}
+
+let busyStart = 0, busyTimer = null, busyHiddenFor = null;
+function showBusy(m) {
+  const el = $('busy');
+  if (!m.show) { el.style.display = 'none'; clearInterval(busyTimer); busyTimer = null; busyHiddenFor = null; return; }
+  if (busyHiddenFor === m.title) return;
+  if (el.style.display !== 'flex') { busyStart = Date.now() - (m.elapsed || 0) * 1000; el.style.display = 'flex'; }
+  const pct = Math.max(0, Math.min(100, m.pct || 0));
+  $('bpct').textContent = Math.floor(pct) + '%';
+  $('arc').setAttribute('stroke-dashoffset', String(226 * (1 - pct / 100)));
+  $('arc').classList.toggle('spin', pct < 1);
+  if (pct < 1) $('arc').setAttribute('stroke-dashoffset', '170');
+  $('bbar').style.width = pct + '%';
+  $('btitle').textContent = m.title || 'Working';
+  $('bmsg').textContent = m.msg || '';
+  $('bqueue').textContent = m.waiting ? `+${m.waiting} waiting` : '';
+  if (!busyTimer) busyTimer = setInterval(() => { $('belapsed').textContent = 'Elapsed ' + fmt((Date.now() - busyStart) / 1000); }, 500);
+}
+$('bcancel').onclick = () => post({ type:'cancelJob' });
+$('bhide').onclick = () => { busyHiddenFor = $('btitle').textContent; $('busy').style.display = 'none'; };
+
+if (window.chrome && chrome.webview) chrome.webview.addEventListener('message', ev => {
+  const m = ev.data;
+  switch (m.type) {
+    case 'load':
+      $('empty').style.display = 'none'; $('stage').style.display = 'block';
+      setMix({ on:false, voiceSrc:'', musicSrc:'' });
+      v.src = m.src; v.load(); setCues(m.cues); if (m.style) { style = m.style; }
+      layout(); break;
+    case 'unload': v.removeAttribute('src'); v.load(); $('stage').style.display = 'none'; $('empty').style.display = 'flex'; break;
+    case 'cues': setCues(m.cues); break;
+    case 'style': style = m.style; applyStyle(); break;
+    case 'select': selected = m.index; drawMarks(); if (m.seek) v.currentTime = m.seek + 0.01; break;
+    case 'seek': v.currentTime = m.t; break;
+    case 'play': v.play(); break;
+    case 'pause': v.pause(); break;
+    case 'toggle': v.paused ? v.play() : v.pause(); break;
+    case 'mix': setMix(m); break;
+    case 'previewAudio': previewAudio(m); break;
+    case 'busy': showBusy(m); break;
+  }
+});
+post({ type:'ready' });
+</script>
+</body>
+</html>
