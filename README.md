@@ -7,7 +7,10 @@ Offline Windows app for short videos and reels:
 - **Extract audio**: original sound, voice only, music only, or your new mix, as MP3 / M4A / WAV / FLAC / Opus.
 - **Make background music quieter or remove it** (Demucs). Separate once, then move the Voice and Music sliders and hear the result live in the player before exporting.
 - **GPU or CPU**, chosen in Settings: NVIDIA CUDA, DirectML (AMD, Intel, older NVIDIA, any DirectX 12 GPU) or CPU. GPU detection, a benchmark, and automatic CPU fallback if the GPU fails.
+- **Voice effects**: clean up the voice, filters (deep, man, woman, child, robot, radio and more), moods, and an offline AI voice changer with 26 voices.
 - Hardware video encoders for export (NVIDIA NVENC, AMD AMF, Intel Quick Sync, or x264), tested on your PC.
+
+**Download:** [VideoEditor.exe from the latest release](https://github.com/ikramarshad/video_editor/releases/latest) (Windows 10/11, 64-bit, single file).
 
 ![Player with reel captions and boxed captions](docs/player-preview.png)
 
@@ -21,7 +24,7 @@ Offline Windows app for short videos and reels:
 
 ## Use it
 
-1. Run `VideoEditor.exe` (single file, no install).
+1. Download `VideoEditor.exe` from [Releases](https://github.com/ikramarshad/video_editor/releases/latest) and run it (single file, no install).
 2. First start: the setup window asks **where to keep the big files** (it shows the free space on each drive and suggests the one with the most room), downloads **FFmpeg**, installs the **AI engine** (it detects your GPU and picks CUDA, DirectML or CPU) and, if you want, downloads **the models your settings use, or all of them**. No admin rights needed. You can move everything to another drive later in Settings > Storage.
 3. Drop a video on the player.
 4. **Subtitles** tab: choose *Speech* (or Auto detect) and *Subtitles in*, then *Generate subtitles*. Pick a style (Reel bold, Yellow karaoke, Boxed, Classic, Minimal top) or *Edit style...*. Double-click a line to edit. *Burn into video* when done.
