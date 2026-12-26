@@ -329,7 +329,7 @@ public static class Workflows
     }
 
     /// <summary>Bump when the voice conversion changes, so old saved results are made again.</summary>
-    const string AiVersion = "v3";
+    const string AiVersion = "v4";
 
     static string AiTrackPath(VideoProject pr, string tag) => System.IO.Path.Combine(pr.Cache, "stems", $"vocals-ai-{AiVersion}-{tag}.wav");
 

@@ -1,5 +1,8 @@
 # What's new
 
+## 1.3.2 (2026-12-26)
+- The "Woman: soft" AI voice has a new, clearer voice sample (the old breathy one blurred some words).
+
 ## 1.3.1 (2026-12-26)
 - AI voice: the words stay clear. The pitch is now moved more gently before the voice is changed (it was blurring words when a man's voice became a woman's or a child's). Every built-in voice was checked for clear words.
 

@@ -30,7 +30,7 @@ public static class AiVoices
         new("woman2", "Woman: bright"),
         new("woman4", "Woman: lively"),
         new("woman5", "Woman: young"),
-        new("woman6", "Woman: soft, breathy"),
+        new("woman6", "Woman: soft"),
         new("woman9", "Woman: clear, steady"),
         new("woman10", "Woman: gentle"),
         new("woman3", "Woman: British, soft"),
