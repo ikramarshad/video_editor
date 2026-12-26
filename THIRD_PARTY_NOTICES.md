@@ -12,7 +12,7 @@ The exe itself contains only this app and Microsoft .NET / WebView2 SDK code. Th
 | NVIDIA CUDA / cuDNN libraries (inside the PyTorch CUDA build) | NVIDIA GPU | NVIDIA redistributable license | yes, as part of PyTorch |
 | M2M100 418M / 1.2B (Meta) via Hugging Face Transformers | offline translation of subtitles | MIT (model), Apache-2.0 (Transformers) | yes |
 | OpenVoice V2 tone colour converter (MyShell, MIT), code adapted in engine/ve_voice.py, weights downloaded from Hugging Face myshell-ai/OpenVoiceV2 | AI voice changer | MIT (code and weights) | yes |
-| Kokoro-82M voices (hexgrad), run with kokoro-onnx | the six built-in voice samples in engine/voices/ were made with it (not shipped as a program) | Apache-2.0 | yes |
+| Kokoro-82M voices (hexgrad), run with kokoro-onnx | the 26 built-in voice samples in engine/voices/ were made with it (the two child voices were then pitch-shifted with rubberband; Kokoro itself is not shipped) | Apache-2.0 | yes |
 | soundfile / libsndfile | WAV reading/writing | BSD-3 / LGPL-2.1 | yes |
 | Python, uv | engine runtime and installer | PSF / MIT or Apache-2.0 | yes |
 | Microsoft .NET 8, WebView2 SDK | app runtime, preview | MIT / BSD-style Microsoft license | yes |
