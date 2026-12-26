@@ -12,6 +12,10 @@ Offline Windows app for short videos and reels:
 
 **Download:** [VideoEditor.exe from the latest release](https://github.com/ikramarshad/video_editor/releases/latest) (Windows 10/11, 64-bit, single file).
 
+Version 1.3.2 check:
+- SHA-256: `f7918cd8182ad9bf7261cc85b816270981546336ff32c47c13dc16fd2bd04e06`
+- [VirusTotal report](https://www.virustotal.com/gui/file/f7918cd8182ad9bf7261cc85b816270981546336ff32c47c13dc16fd2bd04e06/detection): 1 of 69 engines flags it. That one is Bkav Pro with a generic name ("W32.Malware.612EDA15"). The other 68 find nothing. It is believed to be a false positive, common for new, unsigned single-file .NET apps. The code is all here to read or build yourself.
+
 ![Player with reel captions and boxed captions](docs/player-preview.png)
 
 ## Requirements
